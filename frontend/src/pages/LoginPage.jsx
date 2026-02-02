@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import bg from "@/assets/login.png";
+import bg from "@/assets/login-2.png";
 import { User, Lock, Mail, Phone, HelpCircle } from "lucide-react";
 
 const API_BASE = import.meta.env.VITE_API_BASE;
@@ -79,8 +79,6 @@ const LoginPage = () => {
   };
 
 
-  // .....................................................................................
-  //   // ...........first design...........
 
   return (
     <div className="min-h-screen flex w-full">
@@ -92,7 +90,7 @@ const LoginPage = () => {
       </div>
 
       {/* Right Compartment - Login Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center bg-[#9fd3f7] p-8 lg:p-16">
+      <div className="w-full flex items-center justify-center bg-[#9fd3f7] p-8 lg:p-16">
         <div className="w-full max-w-lg">
 
           {/* Header */}

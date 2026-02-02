@@ -19,14 +19,14 @@ import {
   <div className="w-8 flex justify-center mr-2">
     <Mail className="w-4 h-4 text-gray-400" />
   </div>
-  <span className="truncate">{user.email}</span>
+  <span className="truncate">{User.email}</span>
 </div>
 {/* NEW: Mobile Number Display */ }
 <div className="flex items-center text-gray-600 text-sm">
   <div className="w-8 flex justify-center mr-2">
     <Phone className="w-4 h-4 text-gray-400" />
   </div>
-  <span className="truncate">{user.mobile || "No mobile number linked"}</span>
+  <span className="truncate">{User.mobile || "No mobile number linked"}</span>
 </div>
 
 const ProfilePage = () => {
