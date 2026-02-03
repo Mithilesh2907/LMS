@@ -1,85 +1,221 @@
-import React, { useState } from "react";
+// LibraryAssistantTailwind.jsx
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import Navbar from "./Navbar"
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { X } from "lucide-react";
+import { useChat } from "../context/ChatContext";
 
-const LibraryAssistant = () => {
+const TypingIndicator = () => (
+  <div className="flex gap-1 text-2xl">
+    <span className="animate-pulse">.</span>
+    <span className="animate-pulse delay-150">.</span>
+    <span className="animate-pulse delay-300">.</span>
+  </div>
+);
+
+function parseBookReply(text) {
+  if (!text || /not available|no books/i.test(text)) return null;
+  const blocks = text
+    .split(/\n(?=\d+\.\s+Title:)/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  const items = [];
+  for (const block of blocks) {
+    const title = block.match(/Title:\s*(.*)/i)?.[1]?.trim();
+    const author = block.match(/Author:\s*(.*)/i)?.[1]?.trim();
+    const copies = block.match(/Copies:\s*(.*)/i)?.[1]?.trim();
+    const location = block.match(/Location:\s*(.*)/i)?.[1]?.trim();
+    const maxPages = block.match(/Max Pages:\s*(.*)/i)?.[1]?.trim();
+
+    if (title) items.push({ title, author, copies, location, maxPages });
+  }
+  return items.length ? items : null;
+}
+
+export default function LibraryAssistantTailwind() {
+  const { isOpen, closeChat } = useChat();
   const [query, setQuery] = useState("");
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
+  const bottomRef = useRef(null);
+  const apiBase = "https://library-ai-backend.onrender.com";
 
-  const sendQuery = async () => {
-    if (!query.trim()) return;
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
 
-    // Add user message
-    setMessages((prev) => [...prev, { role: "user", text: query }]);
+  async function sendQuery() {
+    if (!query.trim() || loading) return;
+    setMessages((m) => [...m, { role: "user", text: query }]);
     setQuery("");
     setLoading(true);
 
     try {
-      // ✅ Updated to match your live Render backend
-      const res = await axios.post("https://library-ai-backend.onrender.com/ask-ai", { query });
-
-      if (res.data.ok && res.data.reply) {
-        // ✅ Use the real AI reply from backend
-        setMessages((prev) => [...prev, { role: "ai", text: res.data.reply }]);
-      } else {
-        setMessages((prev) => [...prev, { role: "ai", text: "❌ AI failed to respond properly." }]);
-      }
-    } catch (err) {
-      console.error(err);
-      setMessages((prev) => [...prev, { role: "ai", text: "⚠️ Network error. Try again later." }]);
+      const res = await axios.post(`${apiBase}/ask-ai`, { query });
+      setMessages((m) => [
+        ...m,
+        { role: "ai", text: res.data.reply || "No response" },
+      ]);
+    } catch {
+      setMessages((m) => [...m, { role: "ai", text: "Network error" }]);
     } finally {
       setLoading(false);
     }
-  };
+  }
+
+  function onKeyDown(e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendQuery();
+    }
+  }
 
   return (
-    <>
-      <Navbar />
-      <div className="max-w-2xl mx-auto my-20 bg-black shadow-lg rounded-2xl p-6">
-        <h1 className="text-2xl font-bold text-center mb-4 text-blue-700 ">
-          🤖 Library AI Assistant
-        </h1>
-
-        <div className="h-80 overflow-y-auto border p-3 bg-gray-50 rounded-md mb-3">
-          {messages.length === 0 && (
-            <p className="text-gray-400 text-center mt-20">
-              Start chatting with your Library AI 👋
+    <div
+      className={`fixed top-0 right-0 h-full w-full sm:w-[400px] bg-slate-950 text-slate-200 font-sans shadow-2xl border-l border-slate-800 flex flex-col z-[60] transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "translate-x-full"
+        }`}
+    >
+      {/* Header */}
+      <header className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 grid place-items-center rounded-xl bg-blue-600 font-bold text-white">
+            AI
+          </div>
+          <div>
+            <h1 className="text-lg font-semibold">Library AI</h1>
+            <p className="text-xs text-slate-400 font-medium">
+              Powered by IBM watsonx
             </p>
-          )}
-          {messages.map((msg, i) => (
+          </div>
+        </div>
+        <button
+          onClick={closeChat}
+          className="p-2 hover:bg-slate-800 rounded-lg transition-colors text-slate-400 hover:text-white"
+        >
+          <X size={20} />
+        </button>
+      </header>
+
+      {/* Chat */}
+      <main className="flex-1 overflow-y-auto px-6 py-6 scrollbar-none">
+        {messages.length === 0 && (
+          <div className="text-center text-slate-400 mt-12 opacity-60">
+            <div className="text-4xl mb-4">📚</div>
+            <p className="text-sm">
+              Ask about books, availability,<br />or academic topics
+            </p>
+          </div>
+        )}
+
+        {messages.map((m, i) => (
+          <div
+            key={i}
+            className={`flex mb-4 ${m.role === "user" ? "justify-end" : "justify-start"
+              }`}
+          >
             <div
-              key={i}
-              className={`my-2 p-3 rounded-md ${msg.role === "user"
-                ? "bg-blue-600 text-white ml-auto w-fit"
-                : "bg-gray-200 w-fit"
+              className={`max-w-[85%] rounded-2xl px-4 py-3 leading-relaxed break-words ${m.role === "user"
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-900 border border-slate-800 shadow-sm"
                 }`}
             >
-              {msg.text}
+              {m.role === "ai" ? (
+                (() => {
+                  const books = parseBookReply(m.text);
+                  if (books) {
+                    return (
+                      <div className="grid gap-3">
+                        {books.map((b, idx) => (
+                          <div
+                            key={idx}
+                            className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-3"
+                          >
+                            <div className="font-bold mb-1 text-white">{b.title}</div>
+                            {b.author && (
+                              <div className="text-sm text-slate-300">
+                                <span className="text-blue-400 font-semibold">
+                                  Author:
+                                </span>{" "}
+                                {b.author}
+                              </div>
+                            )}
+                            {b.copies && (
+                              <div className="text-sm text-slate-300">
+                                <span className="text-blue-400 font-semibold">
+                                  Copies:
+                                </span>{" "}
+                                {b.copies}
+                              </div>
+                            )}
+                            {b.location && (
+                              <div className="text-sm text-slate-300">
+                                <span className="text-blue-400 font-semibold">
+                                  Location:
+                                </span>{" "}
+                                {b.location}
+                              </div>
+                            )}
+                            {b.maxPages && (
+                              <div className="text-sm text-slate-300">
+                                <span className="text-blue-400 font-semibold">
+                                  Max Pages:
+                                </span>{" "}
+                                {b.maxPages}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  }
+                  return (
+                    <ReactMarkdown
+                      remarkPlugins={[remarkGfm]}
+                      className="prose prose-invert prose-sm max-w-none text-slate-200"
+                    >
+                      {m.text}
+                    </ReactMarkdown>
+                  );
+                })()
+              ) : (
+                m.text
+              )}
             </div>
-          ))}
-          {loading && <p className="text-gray-500 mt-2 italic">AI is thinking...</p>}
-        </div>
+          </div>
+        ))}
 
-        <div className="flex">
-          <input
+        {loading && (
+          <div className="flex mb-4 justify-start">
+            <div className="rounded-2xl px-4 py-3 bg-slate-900 border border-slate-800">
+              <TypingIndicator />
+            </div>
+          </div>
+        )}
+
+        <div ref={bottomRef} />
+      </main>
+
+      {/* Input */}
+      <footer className="p-4 border-t border-slate-800 bg-slate-900">
+        <div className="flex gap-2">
+          <textarea
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ask about books, topics, or AI..."
-            className="flex-1 border rounded-md p-2"
+            onKeyDown={onKeyDown}
+            placeholder="Ask Library AI..."
+            className="flex-1 resize-none rounded-xl border border-slate-800 bg-slate-950 text-white p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 transition-shadow h-20"
           />
           <button
             onClick={sendQuery}
-            disabled={loading}
-            className="ml-2 bg-blue-600 text-white px-4 py-2 rounded-md"
+            className="px-4 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors shadow-lg active:scale-95 flex items-center justify-center"
           >
             Send
           </button>
         </div>
-      </div>
-    </>
+      </footer>
+    </div>
   );
-};
-
-export default LibraryAssistant;
+}
 

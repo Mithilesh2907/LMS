@@ -90,7 +90,7 @@ const LoginPage = () => {
       </div>
 
       {/* Right Compartment - Login Form */}
-      <div className="w-full flex items-center justify-center bg-[#9fd3f7] p-8 lg:p-16">
+      <div className="w-1/2 flex items-center justify-center bg-[#9fd3f7] p-8 lg:p-16">
         <div className="w-full max-w-lg">
 
           {/* Header */}
